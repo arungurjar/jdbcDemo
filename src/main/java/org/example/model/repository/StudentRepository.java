@@ -10,25 +10,27 @@ public class StudentRepository {
     String password = "postgres@2005";
 
     public void createStudent(Student student) {
-        try {
-            Connection connection = DriverManager.getConnection(url, username, password);
+        String sql = """
+                                INSERT INTO student(name,email,age) 
+                                VALUES(?,?,?)
+                                """;
+        try( Connection connection = DriverManager.getConnection(url, username, password);
+                /* try wit resources method in which fields/statements
+              that need to be closed and uses finally block and try catch inside finally get closed without any extra code blocks */
 
-            Statement statement = connection.createStatement();
+             PreparedStatement preparedStatement = connection.prepareStatement(sql);)
+        {
 
-            String sql = """
-                            INSERT INTO student(name,email,age)
-                         VALUES ('%s','%s','%d')
-                                 """.formatted(student.getName(),student.getEmail(),student.getAge());
-                    ;
+         preparedStatement.setString(1,student.getName());
+         preparedStatement.setString(2,student.getEmail());
+         preparedStatement.setInt(3,student.getAge());
 
-            int result  = statement.executeUpdate(sql);
-            if(result == 1){
-                System.out.println("Student inserted successfully");
+            int rowAffected = preparedStatement.executeUpdate();
+            if(rowAffected == 1){
+                System.out.println("Student created successfully");
             }else{
-                System.out.println("insertion failed");
+                System.out.println("creation of student failed");
             }
-
-            connection.close();
 
         } catch (
                 SQLException e) {
@@ -37,23 +39,33 @@ public class StudentRepository {
         }
     }
 
-    public void updateStudent(){
-        try {
-            Connection connection = DriverManager.getConnection(url, username, password);
+    public void updateStudent(Student student ,Long id){
 
-            Statement statement = connection.createStatement();
+        String sql = """
+                        UPDATE student SET 
+                                           name =?,
+                                           email=?,
+                                           age=?
+                        WHERE id =?
+""";
+        try ( Connection connection = DriverManager.getConnection(url, username, password);
 
-            String sql = "UPDATE student SET age = 23"+
-                    " WHERE id = 3";
+              PreparedStatement preparedStatement = connection.prepareStatement(sql);)
+        {
 
-            int result  = statement.executeUpdate(sql);
-            if(result == 1){
+            preparedStatement.setString(1,student.getName());
+            preparedStatement.setString(2,student.getEmail());
+            preparedStatement.setInt(3,student.getAge());
+            preparedStatement.setLong(4,student.getId());
+
+            int rowAffected  = preparedStatement.executeUpdate();
+            if(rowAffected == 1){
                 System.out.println("update operation successfully");
             }else{
                 System.out.println("updation  failed");
             }
 
-            connection.close();
+
 
         } catch (
                 SQLException e) {
@@ -62,22 +74,24 @@ public class StudentRepository {
         }
     }
 
-    public void deleteStudent(){
-        try {
-            Connection connection = DriverManager.getConnection(url, username, password);
+    public void deleteStudent(Student student ,Long id){
+        String sql = """
+                DELETE FROM student WHERE id = ?
+                """;
+        try (Connection connection = DriverManager.getConnection(url, username, password);
 
-            Statement statement = connection.createStatement();
+             PreparedStatement preparedStatement = connection.prepareStatement(sql);)
+        {
+            preparedStatement.setLong(1,id);
 
-            String sql = "DELETE FROM student WHERE id = 1";
-
-            int result  = statement.executeUpdate(sql);
-            if(result == 1){
+            int rowAffected  = preparedStatement.executeUpdate();
+            if(rowAffected == 1){
                 System.out.println("delete operation successfully");
             }else{
                 System.out.println("deletion  failed");
             }
 
-            connection.close();
+
 
         } catch (
                 SQLException e) {
@@ -86,23 +100,53 @@ public class StudentRepository {
         }
     }
 
-    public void findStudentById(){
-        try {
-            Connection connection = DriverManager.getConnection(url, username, password);
+    public void findStudentById(Long id){
 
-            Statement statement = connection.createStatement();
+        String sql = """
+                SELECT id,name,email,age "+
+                "FROM student WHERE id = ? 
+                        """;
+        try( Connection connection = DriverManager.getConnection(url, username, password);
 
-            String sql = "SELECT id,name,email,age "+
-                    "FROM student WHERE id = 3 ";
+             PreparedStatement preparedStatement = connection.prepareStatement(sql);)
+        {
+            preparedStatement.setLong(1,id);
 
-           ResultSet resultSet =  statement.executeQuery(sql);
+            try(ResultSet resultSet =  preparedStatement.executeQuery();
+            ) {
+                if(resultSet.next()) {
 
-           resultSet.next();
+                    Student student = mapRow(resultSet);
+                    System.out.println(student);
+                }
+            }
+        } catch (
+                SQLException e) {
+            System.out.println("Database connection failed");
+            e.printStackTrace();
+        }
+    }
 
-            Student student = mapRow(resultSet);
-            System.out.println(student);
-            connection.close();
 
+    public void getAllStudents(){
+
+        String sql = """
+                SELECT id,name,email,age FROM student 
+                        """;
+        try( Connection connection = DriverManager.getConnection(url, username, password);
+
+             PreparedStatement preparedStatement = connection.prepareStatement(sql);)
+        {
+
+
+            try(ResultSet resultSet =  preparedStatement.executeQuery();
+            ) {
+                while(resultSet.next()) {
+
+                    Student student = mapRow(resultSet);
+                    System.out.println(student);
+                }
+            }
         } catch (
                 SQLException e) {
             System.out.println("Database connection failed");
